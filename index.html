@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<!--
+  حساباتي (Hesabaty) — برنامج حسابات بالعربي
+  Copyright (c) 2026 Ibrahim Salem. All rights reserved.
+  جميع الحقوق محفوظة لإبراهيم سالم.
+  مجاني للاستخدام الشخصي والتجاري. ممنوع بيع البرنامج أو إعادة توزيعه كمنتج.
+  Free to use, personal or commercial. Not for sale or redistribution as a product. See LICENSE.
+-->
+
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="حساباتي — برنامج حسابات بسيط بالعربي للموردين والعملاء والعمال. بيحفظ بياناتك في المتصفح على جهازك.">
+<title>حساباتي</title>
+<style>
+  :root{
+    --bg:#f3f5f3; --card:#ffffff; --ink:#12211d; --muted:#6b7a75;
+    --green:#1f6f5c; --green-soft:#e7f1ee; --red:#b3261e; --red-soft:#fbeceb;
+    --gold:#a97b1f; --line:#e2e7e4; --shadow:0 1px 2px rgba(16,40,34,.06),0 6px 18px rgba(16,40,34,.05);
+    --r:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,Arial,sans-serif;
+    font-size:16px; line-height:1.5;
+    padding-bottom:calc(150px + env(safe-area-inset-bottom));
+  }
+  header.app{
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(160deg,#1f6f5c,#17554a);
+    color:#fff; padding:14px 16px 12px;
+    padding-top:calc(14px + env(safe-area-inset-top));
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  header.app h1{font-size:19px; margin:0; font-weight:700; letter-spacing:.2px}
+  header.app .sub{font-size:12px; opacity:.8; margin-top:2px}
+  header.app .pill{
+    background:rgba(255,255,255,.16); border-radius:999px; padding:6px 12px;
+    font-size:12px; white-space:nowrap;
+  }
+  main{padding:14px 14px 8px; max-width:640px; margin:0 auto}
+  .card{background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:14px; margin-bottom:12px}
+  .card h2{font-size:15px; margin:0 0 10px; font-weight:700}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .tiny{font-size:12px}
+  .row{display:flex; align-items:center; gap:10px}
+  .between{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .grow{flex:1; min-width:0}
+  .ellipsis{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .num{font-variant-numeric:tabular-nums; font-weight:700}
+  .num,.bal,.val,.kv .v{direction:ltr; unicode-bidi:isolate; text-align:right}
+
+  /* KPI cards */
+  .kpis{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px}
+  .kpi{background:var(--card); border-radius:var(--r); box-shadow:var(--shadow); padding:12px}
+  .kpi .label{font-size:12px; color:var(--muted); margin-bottom:4px}
+  .kpi .val{font-size:20px; font-weight:800; font-variant-numeric:tabular-nums}
+  .kpi.owe .val{color:var(--red)}
+  .kpi.due .val{color:var(--green)}
+
+  /* lists */
+  .list{display:flex; flex-direction:column; gap:2px}
+  .item{display:flex; align-items:center; gap:10px; padding:11px 4px; border-bottom:1px solid var(--line); cursor:pointer}
+  .item:last-child{border-bottom:0}
+  .avatar{
+    width:38px;height:38px;border-radius:12px;background:var(--green-soft);color:var(--green);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex:0 0 auto
+  }
+  .item .t1{font-weight:600; font-size:15px}
+  .item .t2{font-size:12px; color:var(--muted)}
+  .bal{font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .bal.owe{color:var(--red)}
+  .bal.due{color:var(--green)}
+  .bal.zero{color:var(--muted); font-weight:600}
+
+  /* buttons */
+  button{font-family:inherit; font-size:15px; border:0; cursor:pointer}
+  .btn{
+    background:var(--green); color:#fff; border-radius:12px; padding:12px 16px;
+    font-weight:700; width:100%; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:var(--green-soft); color:var(--green)}
+  .btn.danger{background:var(--red-soft); color:var(--red)}
+  .btn.line{background:transparent; border:1.5px solid var(--line); color:var(--ink)}
+  .btn.sm{padding:9px 12px; font-size:13px; width:auto; border-radius:10px}
+  .row .btn{width:auto; flex:1 1 0; min-width:0}
+  .row .btn.sm, .row .btn.line{flex:0 0 auto}
+  .fab{
+    position:fixed; left:16px; bottom:calc(84px + env(safe-area-inset-bottom)); z-index:30;
+    background:var(--green); color:#fff; border-radius:999px; padding:14px 20px;
+    font-weight:800; box-shadow:0 8px 22px rgba(31,111,92,.35); display:flex; gap:8px; align-items:center;
+  }
+
+  /* bottom nav */
+  nav.tabs{
+    position:fixed; bottom:0; left:0; right:0; z-index:25;
+    background:rgba(255,255,255,.97); backdrop-filter:blur(8px);
+    border-top:1px solid var(--line);
+    display:grid; grid-template-columns:repeat(5,1fr);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  nav.tabs button{
+    background:transparent; color:var(--muted); font-size:11px; font-weight:600;
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 0; border-radius:10px;
+  }
+  nav.tabs button .ico{width:21px; height:21px; display:block}
+  nav.tabs button.active{color:var(--green); background:var(--green-soft)}
+
+  /* forms */
+  label.f{display:block; font-size:13px; font-weight:600; color:var(--muted); margin:12px 0 6px}
+  input,select,textarea{
+    width:100%; font-family:inherit; font-size:16px; color:var(--ink);
+    background:#fbfcfb; border:1.5px solid var(--line); border-radius:12px; padding:12px;
+  }
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--green); background:#fff}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .seg{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; background:#eef1ef; padding:4px; border-radius:12px}
+  .seg button{background:transparent; color:var(--muted); font-size:12.5px; font-weight:700; padding:9px 2px; border-radius:9px}
+  .seg button.on{background:#fff; color:var(--green); box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .seg button.on[data-kind="pay"],.seg button.on[data-kind="sell"]{color:var(--red)}
+  .hint{font-size:12px; color:var(--muted); margin-top:6px}
+  .linkbtn{background:transparent; color:var(--red); font-size:11px; font-weight:700; padding:2px 6px; margin-inline-start:6px; text-decoration:underline}
+
+  /* modal */
+  .sheet-bg{position:fixed; inset:0; background:rgba(12,28,24,.45); z-index:40; display:none}
+  .sheet-bg.on{display:block}
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:41; background:#fff;
+    border-radius:20px 20px 0 0; padding:16px 16px calc(20px + env(safe-area-inset-bottom));
+    max-height:92vh; overflow:auto; transform:translateY(100%); transition:transform .22s ease;
+    max-width:640px; margin:0 auto;
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet .actions{position:sticky; bottom:0; background:#fff; padding-top:10px; padding-bottom:2px}
+  .sheet .handle{width:44px;height:4px;border-radius:99px;background:var(--line);margin:0 auto 12px}
+  .sheet h3{margin:0 0 4px; font-size:17px}
+
+  /* statement table */
+  table{width:100%; border-collapse:collapse; font-size:13px}
+  th,td{padding:8px 6px; text-align:right; border-bottom:1px solid var(--line); vertical-align:top}
+  th{font-size:12px; color:var(--muted); font-weight:700; background:#fafbfa}
+  td.n{font-variant-numeric:tabular-nums; white-space:nowrap; direction:ltr; unicode-bidi:isolate}
+  .tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  table.stmt{table-layout:fixed; font-size:12.5px}
+  table.stmt th,table.stmt td{padding:6px 4px; white-space:normal; word-break:break-word; vertical-align:top}
+  table.stmt th:nth-child(1),table.stmt td:nth-child(1){width:24%}
+  table.stmt th:nth-child(3),table.stmt td:nth-child(3){width:23%}
+  table.stmt th:nth-child(4),table.stmt td:nth-child(4){width:21%}
+  table.stmt .linkbtn{display:inline-block; margin-top:2px}
+  .tag{display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:#eef1ef; color:var(--muted); font-weight:700}
+  .tag.buy{background:#fdf1e7; color:#9a5b13}
+  .tag.pay{background:var(--green-soft); color:var(--green)}
+  .tag.sell{background:#eaf0fb; color:#2b4f9e}
+  .tag.collect{background:#f2ecfb; color:#5b3b9e}
+
+  .empty{text-align:center; padding:26px 10px; color:var(--muted)}
+  .empty .big{font-size:34px; margin-bottom:8px}
+  .banner{background:#fff6e6; border:1px solid #f0dfba; color:#7a5a13; border-radius:12px; padding:10px 12px; font-size:13px; margin-bottom:12px}
+  .toast{
+    position:fixed; bottom:calc(96px + env(safe-area-inset-bottom)); right:50%; transform:translateX(50%) translateY(20px);
+    background:#12211d; color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; opacity:0;
+    transition:all .2s ease; z-index:60; pointer-events:none; max-width:88vw; text-align:center;
+  }
+  .toast.on{opacity:1; transform:translateX(50%) translateY(0)}
+  .chips{display:flex; gap:6px; overflow:auto; padding:2px 0 8px; -webkit-overflow-scrolling:touch}
+  .chips button{background:#fff; border:1.5px solid var(--line); color:var(--muted); border-radius:999px; padding:7px 12px; font-size:12.5px; font-weight:700; white-space:nowrap}
+  .chips button.on{background:var(--green); border-color:var(--green); color:#fff}
+  .divider{height:1px;background:var(--line);margin:12px 0}
+  .kv{display:flex; justify-content:space-between; gap:10px; padding:6px 0; font-size:14px}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-weight:700; font-variant-numeric:tabular-nums}
+
+  @media print{
+    body{background:#fff; padding:0}
+    header.app,nav.tabs,.fab,.no-print,.chips,.toast{display:none !important}
+    main{padding:0; max-width:none}
+    .card{box-shadow:none; border:0; padding:0; margin:0 0 8px}
+    .print-head{display:block !important; margin-bottom:10px}
+    table{font-size:12px}
+    th{background:#f2f2f2}
+    .item{border-bottom:1px solid #ddd}
+  }
+  .print-head{display:none}
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div>
+    <h1>حساباتي</h1>
+    <div class="sub">الأطراف والحركات والأرصدة</div>
+  </div>
+  <div class="pill" id="todayPill"></div>
+</header>
+
+<main id="app"></main>
+
+<button class="fab no-print" id="fabNew" onclick="openEntry()">＋ حركة جديدة</button>
+
+<nav class="tabs no-print">
+  <button data-tab="home" onclick="go('home')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>الرئيسية</button>
+  <button data-tab="parties" onclick="go('parties')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.3 2.9-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M17 11.2a2.8 2.8 0 1 0 0-5.6"/><path d="M18 14.4c2.1.5 3.5 2 3.5 4.1"/></svg>الأطراف</button>
+  <button data-tab="entry" onclick="openEntry()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg>حركة</button>
+  <button data-tab="statement" onclick="go('statement')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>كشف</button>
+  <button data-tab="more" onclick="go('more')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>المزيد</button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"><div class="handle"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+
+/* ============ بيانات تجريبية (مثال فقط) ============ */
+function demoDB(){
+  const day = n => { const d = new Date(); d.setDate(d.getDate()-n); const p=x=>String(x).padStart(2,'0');
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+  const P = (id,name,type,opening,note) => ({id,name,type,phone:'',opening,note:note||'',createdAt:Date.now()});
+  const parties = [
+    P('demo1','مورد ١ — خامات','مورد',25000,'رصيد افتتاحي — مثال'),
+    P('demo2','مورد ٢ — تعبئة','مورد',8400,''),
+    P('demo3','عميل ١ — سوق الجملة','عميل',-12000,'رصيد افتتاحي — مثال'),
+    P('demo4','عميل ٢ — تصدير','عميل',0,''),
+    P('demo5','عامل ١ — تحميل','عامل',1500,''),
+    P('demo6','سواق ١ — نقل','سواق',0,'')
+  ];
+  const E = (n,partyId,kind,item,qty,price,amount,note) => ({id:'demo-e'+n, partyId, kind, date:day(n),
+    item, qty, price, amount, note:note||'', createdAt:Date.now()-n*86400000});
+  const entries = [
+    E(9,'demo1','buy','صناديق كرتون',800,40,32000),
+    E(8,'demo4','sell','عنب أبيض',550,50,27500),
+    E(6,'demo2','buy','شرنك تغليف',500,25,12500),
+    E(5,'demo3','sell','عنب أحمر',1200,40,48000),
+    E(4,'demo6','pay','نقلة للبرادة',0,0,4500),
+    E(3,'demo1','buy','شرائط لاصقة',1200,8,9600),
+    E(2,'demo1','pay','دفعة تحت الحساب',0,0,20000),
+    E(1,'demo3','collect','تحصيل نقدي',0,0,30000),
+    E(0,'demo5','pay','يوميات الأسبوع',0,0,3000)
+  ];
+  return {version:1, parties, entries};
+}
+let demo = false;
+function loadDemo(){
+  demo = true; db = demoDB(); closeSheet(); go('home');
+}
+function clearDemo(){
+  if(!demo) return;
+  demo = false; closeSheet(); load();
+  const url = new URL(location.href);
+  for(const key of ['demo','tab','sheet']) url.searchParams.delete(key);
+  try{ history.replaceState(null, '', url); }catch(e){}
+  searchQ = ''; filterType = 'الكل'; stmtParty = null; go('home');
+}
+
+/* ============ storage ============ */
+const KEY = 'hesabaty.v1';
+const emptyDB = () => ({version:1, parties:[], entries:[]});
+let storageOK = true;
+let invalidStorage = false;
+let db = emptyDB();
+function load(){
+  storageOK = true; invalidStorage = false; db = emptyDB();
+  let raw;
+  try{ raw = localStorage.getItem(KEY); }catch(e){ storageOK = false; return; }
+  if(raw === null) return;
+  try{ db = checkBackup(JSON.parse(raw)); }
+  catch(e){ invalidStorage = true; }
+}
+function commit(next, replaceInvalid = false){
+  if(demo){ db = next; return true; }
+  if(invalidStorage && !replaceInvalid){ showToast('البيانات القديمة مش مقروءة. نزّل نسخة منها الأول.'); return false; }
+  try{
+    localStorage.setItem(KEY, JSON.stringify(next));
+    db = next; storageOK = true; invalidStorage = false; return true;
+  }catch(e){
+    storageOK = false; render(); showToast('التغيير ما اتحفظش. راجع مساحة المتصفح أو إعدادات الحفظ.'); return false;
+  }
+}
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ============ helpers ============ */
+const KINDS = {
+  buy:    {label:'شراء',  sign:+1, tag:'buy',     desc:'بضاعة/خامات أخدتها من الطرف (علينا)'},
+  pay:    {label:'دفعة',  sign:-1, tag:'pay',     desc:'فلوس دفعتها للطرف (بتقلل اللي علينا)'},
+  sell:   {label:'بيع',   sign:-1, tag:'sell',    desc:'بضاعة سلمتها للطرف (لينا عليه)'},
+  collect:{label:'تحصيل', sign:+1, tag:'collect', desc:'فلوس استلمتها من الطرف (بتقلل اللي ليه)'}
+};
+const TYPES = ['مورد','عميل','عامل','سواق','مزرعة','مصروفات','أخرى'];
+
+const fmt = n => {
+  const v = Math.round((Number(n)||0)*100)/100;
+  return v.toLocaleString('en-US',{maximumFractionDigits:2});
+};
+// Accept Western and Arabic digits, decimal marks, and consistently grouped thousands.
+function readNumber(value){
+  let s = String(value).trim().replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) & 15));
+  s = s.replace(/٫/g,'.').replace(/٬/g,',').replace(/−/g,'-');
+  if(s === '') return 0;
+  if(!/^[+-]?(?:(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?|\.[0-9]+)$/.test(s)) return NaN;
+  const n = Number(s.replace(/,/g,''));
+  return Number.isFinite(n) ? n : NaN;
+}
+function validDay(s){
+  if(typeof s !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s)) return false;
+  const value = new Date(s+'T00:00:00Z');
+  return Number.isFinite(value.valueOf()) && value.toISOString().slice(0,10) === s;
+}
+function checkBackup(d){
+  const fail = () => { throw new Error('Invalid backup'); };
+  const safeId = x => typeof x === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(x);
+  const text = x => typeof x === 'string';
+  const optionalText = x => x == null || text(x);
+  const optionalNumber = x => x == null || Number.isFinite(x);
+  if(!d || d.version !== 1 || !Array.isArray(d.parties) || !Array.isArray(d.entries)) fail();
+  const ids = new Set(), entryIds = new Set();
+  const parties = d.parties.map(p => {
+    if(!p || !safeId(p.id) || ids.has(p.id) || !text(p.name) || !p.name.trim() || !text(p.type) || !Number.isFinite(p.opening) || !optionalText(p.phone) || !optionalText(p.note) || !optionalNumber(p.createdAt)) fail();
+    ids.add(p.id);
+    return {id:p.id,name:p.name,type:p.type,opening:p.opening,phone:p.phone||'',note:p.note||'',createdAt:p.createdAt||0};
+  });
+  const entries = d.entries.map(e => {
+    if(!e || !safeId(e.id) || entryIds.has(e.id) || !ids.has(e.partyId) || !Object.hasOwn(KINDS,e.kind) || !validDay(e.date) || !Number.isFinite(e.amount) || !optionalNumber(e.qty) || !optionalNumber(e.price) || !optionalNumber(e.createdAt) || !optionalText(e.item) || !optionalText(e.note)) fail();
+    entryIds.add(e.id);
+    return {id:e.id,partyId:e.partyId,kind:e.kind,date:e.date,amount:e.amount,qty:e.qty||0,price:e.price||0,item:e.item||'',note:e.note||'',createdAt:e.createdAt||0};
+  });
+  return {version:1,parties,entries};
+}
+const today = () => {
+  const d = new Date();
+  const p = x => String(x).padStart(2,'0');
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+};
+const dLabel = s => {
+  if(!s) return '';
+  const [y,m,d] = s.split('-');
+  return d+'/'+m+'/'+y;
+};
+const mLabel = s => {
+  const names = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const [y,m] = s.split('-');
+  return names[Number(m)-1] + ' ' + y;
+};
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function partyById(id){ return db.parties.find(p => p.id === id); }
+function entriesOf(id){ return db.entries.filter(e => e.partyId === id).sort((a,b)=> (a.date||'').localeCompare(b.date||'') || (a.createdAt||0)-(b.createdAt||0)); }
+
+function totals(pid){
+  const p = partyById(pid); if(!p) return {opening:0,buy:0,pay:0,sell:0,collect:0,balance:0};
+  let buy=0,pay=0,sell=0,collect=0;
+  for(const e of db.entries){
+    if(e.partyId !== pid) continue;
+    const k = KINDS[e.kind] || KINDS.buy;
+    if(e.kind==='buy') buy += e.amount;
+    else if(e.kind==='pay') pay += e.amount;
+    else if(e.kind==='sell') sell += e.amount;
+    else if(e.kind==='collect') collect += e.amount;
+  }
+  const opening = Number(p.opening)||0;
+  const balance = opening + buy + collect - pay - sell;
+  return {opening,buy,pay,sell,collect,balance};
+}
+function balClass(b){ return b > 0.009 ? 'owe' : (b < -0.009 ? 'due' : 'zero'); }
+function balText(b){
+  if(b > 0.009) return 'علينا ' + fmt(b);
+  if(b < -0.009) return 'لينا ' + fmt(Math.abs(b));
+  return 'خالص';
+}
+
+/* ============ ui plumbing ============ */
+let tab = 'home';
+let filterType = 'الكل';
+let searchQ = '';
+let stmtParty = null;
+
+function go(t){
+  tab = t;
+  if(t === 'statement' && !stmtParty && db.parties.length) stmtParty = db.parties[0].id;
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('on'), 2400);
+}
+function openSheet(html){
+  document.getElementById('sheetBody').innerHTML = html;
+  document.getElementById('sheetBg').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+}
+function closeSheet(){
+  document.getElementById('sheetBg').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+  document.getElementById('sheetBody').innerHTML = '';
+}
+
+/* ============ render ============ */
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle('active',active);
+    if(active) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  document.getElementById('todayPill').textContent = dLabel(today());
+  const app = document.getElementById('app');
+  let html = '';
+  if(demo) html += '<div class="banner">دي بيانات تجريبية، وكل التغييرات هنا مؤقتة. <button class="linkbtn" onclick="clearDemo()">اخرج من التجربة</button></div>';
+  else if(db.parties.some(p => /^demo[1-6]$/.test(p.id))) html += '<div class="banner">البيانات الحالية فيها أمثلة من نسخة قديمة. مفيش حاجة اتحذفت. خُد نسخة احتياطية وافصل حركات الشغل عن المثال قبل الاعتماد على الأرصدة.</div>';
+  if(!demo && invalidStorage) html += '<div class="banner">البيانات المحفوظة من نسخة قديمة مش مقروءة. ما اتحذفتش. <button class="linkbtn" onclick="exportOriginal()">نزّل الملف الأصلي</button></div>';
+  if(!demo && !storageOK) html += '<div class="banner">الحفظ مش متاح في المتصفح ده. ما تعتمدش على الصفحة قبل ما تتأكد إن الحفظ شغال.</div>';
+  if(tab === 'home') html += viewHome();
+  if(tab === 'parties') html += viewParties();
+  if(tab === 'statement') html += viewStatement();
+  if(tab === 'more') html += viewMore();
+  app.innerHTML = html;
+  const fab = document.getElementById('fabNew');
+  if(fab) fab.style.display = (tab === 'statement' || !db.parties.length) ? 'none' : 'flex';
+}
+
+function viewHome(){
+  const rows = db.parties.map(p => ({p, t: totals(p.id)}));
+  const owe = rows.filter(r => r.t.balance > 0.009).reduce((s,r)=> s + r.t.balance, 0);
+  const due = rows.filter(r => r.t.balance < -0.009).reduce((s,r)=> s - r.t.balance, 0);
+  const recent = db.entries.slice().sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0)).slice(0,6);
+  const month = today().slice(0,7);
+  const mStats = db.entries.filter(e => (e.date||'').startsWith(month));
+  const mBuy = mStats.filter(e=>e.kind==='buy').reduce((s,e)=>s+e.amount,0);
+  const mPay = mStats.filter(e=>e.kind==='pay').reduce((s,e)=>s+e.amount,0);
+
+  if(!db.parties.length){
+    return `
+    <div class="card">
+      <div class="empty">
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#1f6f5c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:6px"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H19"/><path d="M9 7h6"/></svg>
+        <div style="font-weight:700;color:#12211d;font-size:17px">ابدأ من هنا</div>
+        <p class="small">١. ضيف أطرافك (مورد، عميل، عامل، سواق، مزرعة).<br>٢. سجّل كل شراء ودفعة.<br>٣. افتح كشف الحساب وشوف الرصيد.</p>
+        <button class="btn" onclick="openParty()">＋ ضيف أول طرف</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>عندك حسابات قديمة في إكسل؟</h2>
+      <p class="small muted">اكتب رصيد كل طرف القديم في خانة «الرصيد الافتتاحي» وقت ما تضيفه، وبعد كده سجّل الحركات الجديدة هنا. كده الرصيد في البرنامج يطابق الواقع من أول يوم.</p>
+    </div>
+    <div class="card">
+      <h2>عايز تشوف شكله قبل ما تبدأ؟</h2>
+      <p class="small muted">افتح نسخة ببيانات تجريبية عشان تشوف الكشوف والملخص الشهري. لما تخرج منها، بيانات شغلك تفضل زي ما هي.</p>
+      <button class="btn sm ghost" style="width:100%;margin-top:8px" onclick="loadDemo()">جرّب ببيانات تجريبية</button>
+    </div>`;
+  }
+
+  return `
+  <div class="kpis">
+    <div class="kpi owe"><div class="label">إجمالي علينا</div><div class="val">${fmt(owe)}</div></div>
+    <div class="kpi due"><div class="label">إجمالي لينا</div><div class="val">${fmt(due)}</div></div>
+    <div class="kpi"><div class="label">أطراف</div><div class="val">${db.parties.length}</div></div>
+    <div class="kpi"><div class="label">حركات الشهر</div><div class="val">${mStats.length}</div></div>
+  </div>
+
+  <div class="card">
+    <div class="between"><h2 style="margin:0">حركات ${mLabel(month)}</h2><span class="tiny muted">${mStats.length} حركة</span></div>
+    <div class="divider"></div>
+    <div class="kv"><span class="k">مشتريات</span><span class="v">${fmt(mBuy)}</span></div>
+    <div class="kv"><span class="k">مدفوعات</span><span class="v">${fmt(mPay)}</span></div>
+  </div>
+
+  <div class="card">
+    <div class="between"><h2 style="margin:0">آخر الحركات</h2><button class="btn sm ghost" style="flex:0 0 auto;padding:6px 12px" onclick="go('more')">الكل</button></div>
+    <div class="divider"></div>
+    <div class="list">
+      ${recent.map(e => {
+        const p = partyById(e.partyId);
+        const k = KINDS[e.kind] || KINDS.buy;
+        return `<div class="item" onclick="openStatement('${e.partyId}')">
+          <div class="avatar">${esc((p?p.name:'?').slice(0,1))}</div>
+          <div class="grow">
+            <div class="t1 ellipsis">${esc(p?p.name:'طرف محذوف')}</div>
+            <div class="t2"><span class="tag ${k.tag}">${k.label}</span> ${esc(e.item||'')} · ${dLabel(e.date)}</div>
+          </div>
+          <div class="bal ${k.sign>0?'owe':'due'}">${k.sign>0?'+':'−'}${fmt(e.amount)}</div>
+        </div>`;
+      }).join('') || '<div class="empty small">مفيش حركات لسه</div>'}
+    </div>
+  </div>`;
+}
+
+function viewParties(){
+  let list = db.parties.slice();
+  if(filterType !== 'الكل') list = list.filter(p => p.type === filterType);
+  if(searchQ.trim()) list = list.filter(p => (p.name||'').includes(searchQ.trim()) || (p.phone||'').includes(searchQ.trim()));
+  const withT = list.map(p => ({p, t: totals(p.id)})).sort((a,b)=> Math.abs(b.t.balance) - Math.abs(a.t.balance));
+
+  return `
+  <div class="card">
+    <div class="row" style="gap:8px">
+      <input id="q" placeholder="ابحث بالاسم أو التليفون" value="${esc(searchQ)}" oninput="searchQ=this.value;renderPartiesList()">
+      <button class="btn sm" onclick="openParty()" style="flex:0 0 auto">＋ طرف</button>
+    </div>
+    <div class="chips" id="typeChips">
+      ${['الكل',...TYPES].map(t => `<button class="${t===filterType?'on':''}" onclick="filterType='${t}';render()">${t}</button>`).join('')}
+    </div>
+    <div class="list" id="partyList">${partyRows(withT)}</div>
+  </div>`;
+}
+
+function partyRows(withT){
+  if(!withT.length) return '<div class="empty small">مفيش أطراف بالفلتر ده</div>';
+  return withT.map(({p,t}) => `
+    <div class="item" onclick="openStatement('${p.id}')">
+      <div class="avatar">${esc((p.name||'?').slice(0,1))}</div>
+      <div class="grow">
+        <div class="t1 ellipsis">${esc(p.name)}</div>
+        <div class="t2">${esc(p.type)}${p.phone?' · '+esc(p.phone):''}</div>
+      </div>
+      <div class="bal ${balClass(t.balance)}">${balText(t.balance)}</div>
+    </div>`).join('');
+}
+function renderPartiesList(){
+  let list = db.parties.slice();
+  if(filterType !== 'الكل') list = list.filter(p => p.type === filterType);
+  if(searchQ.trim()) list = list.filter(p => (p.name||'').includes(searchQ.trim()) || (p.phone||'').includes(searchQ.trim()));
+  const withT = list.map(p => ({p, t: totals(p.id)})).sort((a,b)=> Math.abs(b.t.balance) - Math.abs(a.t.balance));
+  document.getElementById('partyList').innerHTML = partyRows(withT);
+}
+
+function viewStatement(){
+  if(!db.parties.length){
+    return `<div class="card"><div class="empty"><div class="big">📄</div><div>ضيف أطراف الأول وبعدين الكشف هيظهر هنا.</div></div></div>`;
+  }
+  if(!stmtParty || !partyById(stmtParty)) stmtParty = db.parties[0].id;
+  const p = partyById(stmtParty);
+  const t = totals(stmtParty);
+  const es = entriesOf(stmtParty);
+  let running = Number(p.opening)||0;
+  const rows = es.map(e => {
+    const k = KINDS[e.kind] || KINDS.buy;
+    const delta = k.sign * e.amount;
+    running += delta;
+    return {e,k,delta,after:running};
+  }).reverse();
+
+  return `
+  <div class="card no-print">
+    <label class="f" style="margin-top:0">اختار الطرف</label>
+    <select onchange="stmtParty=this.value;render()">
+      ${db.parties.map(x => `<option value="${x.id}" ${x.id===stmtParty?'selected':''}>${esc(x.name)} — ${esc(x.type)}</option>`).join('')}
+    </select>
+    <div class="row" style="margin-top:10px; gap:8px">
+      <button class="btn sm ghost grow" onclick="openEntry('${p.id}')">＋ حركة للطرف</button>
+      <button class="btn sm line" style="flex:0 0 auto" onclick="window.print()">طباعة</button>
+      <button class="btn sm line" style="flex:0 0 auto" onclick="openParty('${p.id}')">تعديل</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="print-head">
+      <div style="font-size:18px;font-weight:800">كشف حساب</div>
+      <div class="small muted">${esc(p.name)} — ${esc(p.type)} — ${dLabel(today())}</div>
+    </div>
+    <div class="between">
+      <div>
+        <div style="font-size:17px;font-weight:800">${esc(p.name)}</div>
+        <div class="tiny muted">${esc(p.type)}${p.phone?' · '+esc(p.phone):''}</div>
+      </div>
+      <div class="bal ${balClass(t.balance)}" style="font-size:18px">${balText(t.balance)}</div>
+    </div>
+    <div class="divider"></div>
+    <div class="kv"><span class="k">رصيد افتتاحي</span><span class="v">${fmt(t.opening)}</span></div>
+    <div class="kv"><span class="k">إجمالي المشتريات</span><span class="v">${fmt(t.buy)}</span></div>
+    <div class="kv"><span class="k">إجمالي المدفوع</span><span class="v">${fmt(t.pay)}</span></div>
+    ${t.sell? `<div class="kv"><span class="k">إجمالي المبيعات</span><span class="v">${fmt(t.sell)}</span></div>`:''}
+    ${t.collect? `<div class="kv"><span class="k">إجمالي التحصيل</span><span class="v">${fmt(t.collect)}</span></div>`:''}
+    <div class="divider"></div>
+    <div class="kv"><span class="k" style="font-weight:700;color:#12211d">الرصيد</span><span class="v ${balClass(t.balance)==='owe'?'':''}" style="color:${t.balance>0.009?'#b3261e':(t.balance<-0.009?'#1f6f5c':'#6b7a75')}">${balText(t.balance)}</span></div>
+  </div>
+
+  <div class="card">
+    <h2>الحركات (${rows.length})</h2>
+    ${rows.length? `<div class="tblwrap">
+    <table class="stmt">
+      <thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الرصيد</th></tr></thead>
+      <tbody>
+      ${rows.map(r => `<tr>
+        <td class="n">${dLabel(r.e.date)}</td>
+        <td>
+          <div>${esc(r.e.item||r.k.label)}</div>
+          ${r.e.note?`<div class="tiny muted">${esc(r.e.note)}</div>`:''}
+          <span class="tag ${r.k.tag}">${r.k.label}</span>
+          <button class="linkbtn no-print" onclick="delEntry('${r.e.id}')">حذف</button>
+        </td>
+        <td class="n" style="color:${r.delta>0?'#b3261e':'#1f6f5c'}">${r.delta>0?'+':'−'}${fmt(Math.abs(r.delta))}</td>
+        <td class="n" style="font-weight:700">${fmt(r.after)}</td>
+      </tr>`).join('')}
+      </tbody>
+    </table></div>` : '<div class="empty small">مفيش حركات للطرف ده لسه</div>'}
+  </div>`;
+}
+
+function viewMore(){
+  const months = {};
+  for(const e of db.entries){
+    const m = (e.date||'').slice(0,7) || 'بدون تاريخ';
+    months[m] = months[m] || {buy:0,pay:0,sell:0,collect:0,count:0};
+    months[m][e.kind] = (months[m][e.kind]||0) + e.amount;
+    months[m].count++;
+  }
+  const mkeys = Object.keys(months).sort().reverse();
+  const all = db.entries.slice().sort((a,b)=> (b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
+
+  return `
+  <div class="card">
+    <h2>الملخص الشهري</h2>
+    ${mkeys.length? `<table>
+      <thead><tr><th>الشهر</th><th>شراء</th><th>مدفوع</th><th>بيع</th><th>تحصيل</th></tr></thead>
+      <tbody>${mkeys.map(m => `<tr>
+        <td>${m==='بدون تاريخ'?m:mLabel(m)}</td>
+        <td class="n">${fmt(months[m].buy||0)}</td>
+        <td class="n">${fmt(months[m].pay||0)}</td>
+        <td class="n">${fmt(months[m].sell||0)}</td>
+        <td class="n">${fmt(months[m].collect||0)}</td>
+      </tr>`).join('')}</tbody>
+    </table>` : '<div class="empty small">مفيش بيانات لسه</div>'}
+  </div>
+
+  <div class="card">
+    <h2>كل الحركات (${all.length})</h2>
+    <div class="list">
+      ${all.slice(0,50).map(e => {
+        const p = partyById(e.partyId); const k = KINDS[e.kind]||KINDS.buy;
+        return `<div class="item" onclick="openStatement('${e.partyId}')">
+          <div class="grow"><div class="t1 ellipsis">${esc(p?p.name:'—')}</div>
+          <div class="t2"><span class="tag ${k.tag}">${k.label}</span> ${esc(e.item||'')} · ${dLabel(e.date)}</div></div>
+          <div class="bal ${k.sign>0?'owe':'due'}">${k.sign>0?'+':'−'}${fmt(e.amount)}</div>
+        </div>`;
+      }).join('') || '<div class="empty small">مفيش حركات</div>'}
+    </div>
+    ${all.length>50? `<p class="tiny muted">معروض أول 50 حركة. التصدير فيه الكل.</p>`:''}
+  </div>
+
+  <div class="card">
+    <h2>النسخ الاحتياطي</h2>
+    <p class="small muted">${demo ? 'أنت في وضع تجريبي. ملف النسخة الاحتياطية والتصدير هنا فيه أمثلة فقط.' : 'البيانات محفوظة في المتصفح ده بس. اعمل نسخة احتياطية كل فترة، وخصوصًا قبل ما تغيّر الجهاز أو تمسح بيانات المتصفح.'}</p>
+    <div class="row" style="gap:8px; margin-top:10px">
+      <button class="btn sm ghost grow" onclick="exportJSON()">⬇️ نسخة احتياطية</button>
+      ${demo ? '' : `<button class="btn sm line grow" onclick="document.getElementById('imp').click()">⬆️ استرجاع</button>`}
+    </div>
+    <input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="importJSON(this)">
+    <button class="btn sm line" style="width:100%;margin-top:8px" onclick="exportCSV()">📊 تصدير الحركات (CSV للإكسل)</button>
+  </div>
+
+  <div class="card">
+    <h2>إعدادات</h2>
+    ${demo ? '<button class="btn sm line" style="width:100%" onclick="clearDemo()">اخرج من التجربة</button>' : '<button class="btn sm danger" style="width:100%" onclick="wipe()">🗑️ مسح كل البيانات</button>'}
+    <p class="tiny muted" style="margin-top:10px">حساباتي. البيانات بتتحفظ على جهازك بس، ومش بتتبعت لأي سيرفر.</p>
+  </div>`;
+}
+
+/* ============ party form ============ */
+function openParty(id){
+  const p = id ? partyById(id) : null;
+  openSheet(`
+    <h3>${p?'تعديل طرف':'طرف جديد'}</h3>
+    <p class="tiny muted">الاسم بس كفاية، والباقي اختياري.</p>
+    <label class="f">الاسم</label>
+    <input id="pName" value="${p?esc(p.name):''}" placeholder="مثال: مورد الخامات">
+    <label class="f">النوع</label>
+    <select id="pType">${TYPES.map(t=>`<option ${p&&p.type===t?'selected':''}>${t}</option>`).join('')}</select>
+    <label class="f">التليفون</label>
+    <input id="pPhone" inputmode="tel" value="${p?esc(p.phone||''):''}" placeholder="اختياري">
+    <label class="f">الرصيد الافتتاحي</label>
+    <div class="grid2">
+      <input id="pOpen" inputmode="decimal" value="${p?fmt(p.opening||0).replace(/,/g,''):''}" placeholder="0">
+      <select id="pDir">
+        <option value="owe" ${p&&(p.opening||0)>0?'selected':''}>علينا له</option>
+        <option value="due" ${p&&(p.opening||0)<0?'selected':''}>لينا عليه</option>
+      </select>
+    </div>
+    <p class="hint">سيبه صفر لو مفيش رصيد قديم.</p>
+    <label class="f">ملاحظات</label>
+    <input id="pNote" value="${p?esc(p.note||''):''}" placeholder="اختياري">
+    <div class="row actions" style="gap:8px;margin-top:16px">
+      <button class="btn grow" onclick="saveParty('${p?p.id:''}')">حفظ</button>
+      <button class="btn line" style="flex:0 0 auto" onclick="closeSheet()">إلغاء</button>
+    </div>
+    ${p?`<button class="btn sm danger" style="width:100%;margin-top:10px" onclick="delParty('${p.id}')">حذف الطرف</button>`:''}
+  `);
+  setTimeout(()=>document.getElementById('pName')?.focus(),250);
+}
+function saveParty(id){
+  const name = document.getElementById('pName').value.trim();
+  if(!name){ showToast('اكتب اسم الطرف'); return; }
+  const type = document.getElementById('pType').value;
+  const phone = document.getElementById('pPhone').value.trim();
+  const dir = document.getElementById('pDir').value;
+  const raw = readNumber(document.getElementById('pOpen').value);
+  if(!Number.isFinite(raw)){ showToast('اكتب رصيد افتتاحي صحيح'); return; }
+  const opening = dir === 'due' ? -Math.abs(raw) : Math.abs(raw);
+  const note = document.getElementById('pNote').value.trim();
+  const fields = {name,type,phone,opening,note};
+  const parties = id ? db.parties.map(p => p.id === id ? {...p,...fields} : p)
+                     : [...db.parties,{id:uid(),...fields,createdAt:Date.now()}];
+  if(commit({...db,parties})){ closeSheet(); render(); showToast(demo ? 'اتحفظ في المثال فقط' : 'تم الحفظ'); }
+}
+
+function delParty(id){
+  const p = partyById(id);
+  const n = db.entries.filter(e=>e.partyId===id).length;
+  if(!confirm(`هتحذف "${p.name}" و${n} حركة بتاعته. متأكد؟`)) return;
+  const parties = db.parties.filter(x=>x.id!==id);
+  const entries = db.entries.filter(x=>x.partyId!==id);
+  if(!commit({...db,parties,entries})) return;
+  if(stmtParty===id) stmtParty = parties[0]?.id || null;
+  closeSheet(); render(); showToast('تم الحذف');
+}
+
+/* ============ entry form ============ */
+function openEntry(pid){
+  if(!db.parties.length){ openParty(); return; }
+  const p = pid ? partyById(pid) : db.parties[0];
+  openSheet(`
+    <h3>حركة جديدة</h3>
+    <p class="tiny muted">سجّل شراء، دفعة، بيع أو تحصيل.</p>
+    <label class="f">الطرف</label>
+    <select id="eParty">${db.parties.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.name)} — ${esc(x.type)}</option>`).join('')}</select>
+
+    <label class="f">نوع الحركة</label>
+    <div class="seg" id="eKind">
+      ${Object.entries(KINDS).map(([k,v],i)=>`<button data-kind="${k}" class="${i===0?'on':''}" onclick="pickKind('${k}')">${v.label}</button>`).join('')}
+    </div>
+    <p class="hint" id="eKindHint">${KINDS.buy.desc}</p>
+
+    <label class="f">التاريخ</label>
+    <input type="date" id="eDate" value="${today()}">
+
+    <label class="f">الصنف / البيان</label>
+    <input id="eItem" placeholder="مثال: صناديق كرتون">
+
+    <div class="grid2">
+      <div><label class="f">الكمية</label><input id="eQty" inputmode="decimal" placeholder="0" oninput="calcAmt()"></div>
+      <div><label class="f">السعر</label><input id="ePrice" inputmode="decimal" placeholder="0" oninput="calcAmt()"></div>
+    </div>
+
+    <label class="f">المبلغ</label>
+    <input id="eAmt" inputmode="decimal" placeholder="0" oninput="amtTouched=true">
+
+    <label class="f">ملاحظات</label>
+    <input id="eNote" placeholder="اختياري">
+
+    <div class="row actions" style="gap:8px;margin-top:16px">
+      <button class="btn grow" onclick="saveEntry()">حفظ الحركة</button>
+      <button class="btn line" style="flex:0 0 auto" onclick="closeSheet()">إلغاء</button>
+    </div>
+  `);
+  window._kind = 'buy'; window.amtTouched = false;
+}
+function pickKind(k){
+  window._kind = k;
+  document.querySelectorAll('#eKind button').forEach(b=>b.classList.toggle('on', b.dataset.kind===k));
+  document.getElementById('eKindHint').textContent = KINDS[k].desc;
+}
+function calcAmt(){
+  if(window.amtTouched) return;
+  const q = readNumber(document.getElementById('eQty').value);
+  const pr = readNumber(document.getElementById('ePrice').value);
+  const n = Math.round(q*pr*100)/100;
+  document.getElementById('eAmt').value = Number.isFinite(n) && n > 0 ? String(n) : '';
+}
+function saveEntry(){
+  const partyId = document.getElementById('eParty').value;
+  const kind = window._kind || 'buy';
+  const date = document.getElementById('eDate').value || today();
+  const item = document.getElementById('eItem').value.trim();
+  const qty = readNumber(document.getElementById('eQty').value);
+  const price = readNumber(document.getElementById('ePrice').value);
+  if(!Number.isFinite(qty) || qty < 0 || !Number.isFinite(price) || price < 0){ showToast('اكتب كمية وسعر صحيحين'); return; }
+  if(!validDay(date) || !partyById(partyId)) { showToast('راجع التاريخ والطرف'); return; }
+  const rawAmount = document.getElementById('eAmt').value.trim();
+  const amount = Math.round((rawAmount ? readNumber(rawAmount) : qty*price)*100)/100;
+  if(!Number.isFinite(amount) || amount <= 0){ showToast('اكتب مبلغ أكبر من صفر'); return; }
+  const note = document.getElementById('eNote').value.trim();
+  const entries = [...db.entries,{id:uid(), partyId, kind, date, item, qty, price, amount, note, createdAt:Date.now()}];
+  if(!commit({...db,entries})) return;
+  closeSheet(); render();
+  showToast((demo ? 'في المثال فقط: ' : 'تم تسجيل ') + KINDS[kind].label + ' ' + fmt(amount));
+}
+
+function delEntry(id){
+  if(!confirm('تحذف الحركة دي؟')) return;
+  if(commit({...db,entries:db.entries.filter(e=>e.id!==id)})){ render(); showToast('تم الحذف'); }
+}
+
+/* ============ backup ============ */
+function download(data, name, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data],{type}));
+  const url = a.href;
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function exportOriginal(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw === null) throw new Error();
+    download(raw, 'hesabaty-original-'+today()+'.json','application/json');
+  }catch(e){ showToast('مش قادر أقرأ الملف الأصلي'); }
+}
+function exportJSON(){
+  if(invalidStorage && !demo){ exportOriginal(); return; }
+  download(JSON.stringify(db,null,2), 'hesabaty-'+(demo?'demo-':'')+'backup-'+today()+'.json','application/json');
+  showToast('بدأ تنزيل النسخة الاحتياطية');
+}
+function importJSON(input){
+  const f = input.files[0]; if(!f) return;
+  input.value = '';
+  if(demo){ showToast('اخرج من التجربة الأول عشان تسترجع بياناتك'); return; }
+  if(f.size > 8*1024*1024){ showToast('ملف النسخة أكبر من الحد المسموح'); return; }
+  const r = new FileReader();
+  r.onload = () => {
+    let next;
+    try{ next = checkBackup(JSON.parse(r.result)); }
+    catch(e){ showToast('الملف مش صالح. البيانات الحالية ما اتغيرتش.'); return; }
+    if(!confirm('الاسترجاع هيستبدل البيانات الحالية. اعمل نسخة احتياطية الأول لو محتاجها. تكمل؟')) return;
+    if(commit(next,true)){ stmtParty = null; render(); showToast('تم الاسترجاع'); }
+  };
+  r.onerror = () => showToast('مش قادر أقرأ ملف النسخة الاحتياطية');
+  r.readAsText(f);
+}
+function exportCSV(){
+  const head = ['التاريخ','الطرف','النوع','الصنف','الكمية','السعر','المبلغ','ملاحظات'];
+  const lines = [head.join(',')];
+  const q = value => {
+    let s = String(value == null ? '' : value);
+    if(typeof value === 'string' && (/^[\s\p{Cf}]*[=+\-@]/u.test(s) || /^[\t\r\n]/.test(s))) s = "'" + s;
+    return '"' + s.replace(/"/g,'""') + '"';
+  };
+  for(const e of db.entries.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||''))){
+    const p = partyById(e.partyId);
+    lines.push([q(e.date), q(p?p.name:''), q(KINDS[e.kind]?KINDS[e.kind].label:''), q(e.item), q(e.qty||''), q(e.price||''), q(e.amount), q(e.note)].join(','));
+  }
+  download('\ufeff' + lines.join('\r\n'), 'hesabaty-'+(demo?'demo-':'')+'entries-'+today()+'.csv','text/csv;charset=utf-8');
+  showToast('بدأ تنزيل ملف CSV');
+}
+function wipe(){
+  if(demo){ clearDemo(); return; }
+  if(!confirm('هتمسح كل الأطراف والحركات من الجهاز. متأكد؟')) return;
+  if(!confirm('آخر تأكيد: مفيش رجوع بعد المسح إلا من نسخة احتياطية. أمسح؟')) return;
+  if(commit(emptyDB(),true)){ stmtParty = null; render(); showToast('اتمسحت'); }
+}
+
+/* ============ statement shortcut ============ */
+function openStatement(pid){
+  stmtParty = pid; go('statement');
+}
+
+/* ============ boot ============ */
+load();
+(function(){
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('demo') === '1'){ demo = true; db = demoDB(); }
+  const t = qs.get('tab');
+  if(t && ['home','parties','statement','more'].indexOf(t) > -1) tab = t;
+  if(tab === 'statement' && !stmtParty && db.parties.length) stmtParty = db.parties[0].id;
+})();
+render();
+(function(){
+  const qs = new URLSearchParams(location.search);
+  if(qs.get('sheet') === 'entry' && db.parties.length) openEntry(db.parties[0].id);
+})();
+</script>
+</body>
+</html>
